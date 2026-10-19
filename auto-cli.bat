@@ -8,8 +8,8 @@ echo  2. CHAM SOC + DANH ZOMBIE
 echo.
 choice /c 12 /n /m "Chon 1 hoac 2: "
 if errorlevel 2 (
-    python bot.py
+    py bot.py
 ) else (
-    python bot.py --no-rally
+    py bot.py --no-rally
 )
 pause

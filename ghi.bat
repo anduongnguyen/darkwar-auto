@@ -5,5 +5,5 @@ echo  GHI CACH CHOI DARK WAR
 echo  F9  = danh dau moc (bat dau viec moi)
 echo  F10 = dung ghi
 echo ==============================================
-python record.py
+py record.py
 pause
