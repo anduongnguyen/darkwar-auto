@@ -16,7 +16,7 @@ Bot tự động thao tác Dark War bản PC trên Windows. Bot nhận diện n�
 2. Tải mã nguồn bằng nút **Code → Download ZIP** rồi giải nén, hoặc chạy:
 
    ```powershell
-   git clone <URL-repository>
+   git clone https://github.com/anduongnguyen/darkwar-auto.git
    cd darkwar-auto
    ```
 
@@ -51,3 +51,4 @@ Bot chỉ được thiết kế cho độ phân giải 1920x1080 và Windows sca
 - `recordings/`: phiên ghi thao tác.
 
 Các thư mục này bị Git bỏ qua để tránh tải dữ liệu cá nhân lên repo.
+
