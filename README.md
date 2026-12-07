@@ -33,11 +33,15 @@ Nếu lệnh `py` không hoạt động, cài lại Python và bật **Add Pytho
 
 ## Chế độ chạy
 
-- `auto.bat`: giao diện để chọn chăm sóc tài khoản và đánh zombie.
+- `auto.bat`: giao diện để chọn chăm sóc tài khoản, đánh zombie hoặc đánh mục tiêu một lần.
 - `auto-cli.bat`: chọn chỉ chăm sóc tài khoản hoặc chăm sóc và đánh zombie.
 - `python bot.py --no-rally`: chỉ chăm sóc tài khoản.
 - `python bot.py --max 7`: dừng sau tối đa 7 lần tập kết.
 - Nhấn **F10** để dừng bot.
+
+### Đánh mục tiêu một lần
+
+Trong giao diện, tích **Auto đánh mục tiêu 1 lần rồi Trở về** và nhập tọa độ mục tiêu trên màn hình game 1920×1080. Bot bấm mục tiêu, **Công**, **Hành Quân**, chờ 0,30 giây rồi bấm **Trở về** một lần. Thời gian này dựa trên hành trình 0,50 giây và thao tác trước khi tới 0,20 giây. Chế độ này dùng đội hình đang chọn trong game; hãy kiểm tra lại tọa độ, mục tiêu và đội hình trước khi bấm **BẮT ĐẦU**. Nhấn **DỪNG** hoặc **Esc** để hủy.
 
 Bot chỉ được thiết kế cho độ phân giải 1920x1080 và Windows scaling 125%. Cửa sổ game cần ở phía trước; khi chuyển sang ứng dụng khác bot sẽ tạm dừng.
 

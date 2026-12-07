@@ -2,8 +2,8 @@
 """gui.py - Bảng điều khiển Auto Dark War (Tkinter, không cần cài thêm gì).
 
 Chạy:  pythonw gui.py   (hoặc bấm đúp auto.bat)
-- Tích chọn: Auto đánh zombie / Auto chăm acc (huấn luyện lính tiếp + chữa trị)
-- BẮT ĐẦU: chạy bot.py với cờ tương ứng, cửa sổ tự thu nhỏ để không đè lên game
+- Tích chọn: Auto đánh zombie / Auto chăm acc / đánh mục tiêu một lần
+- BẮT ĐẦU: chạy chế độ đã chọn, cửa sổ tự thu nhỏ để không đè lên game
 - DỪNG: tắt bot (hoặc bấm F10 ngay trong game)
 """
 import os, re, subprocess, sys, time, tkinter as tk
@@ -11,6 +11,7 @@ from tkinter import ttk, messagebox
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOT = os.path.join(HERE, "bot.py")
+ATTACK_ONCE = os.path.join(HERE, "attack_once.py")
 LOGS = os.path.join(HERE, "bot_logs")
 PY = sys.executable.replace("pythonw.exe", "python.exe")
 CREATE_NO_WINDOW = 0x08000000
@@ -26,11 +27,11 @@ def build_args(zombie: bool, care: bool):
 
 
 def external_bots():
-    """PID cua cac bot.py dang chay ngoai GUI."""
+    """PID của các bot Dark War đang chạy ngoài GUI."""
     try:
         out = subprocess.run(["powershell", "-NoProfile", "-Command",
                               "Get-CimInstance Win32_Process -Filter \"Name like 'python%'\" | "
-                              "Where-Object { $_.CommandLine -match 'bot\\.py' } | ForEach-Object { $_.ProcessId }"],
+                              "Where-Object { $_.CommandLine -match '(bot|attack_once)\\.py' } | ForEach-Object { $_.ProcessId }"],
                              capture_output=True, text=True, creationflags=CREATE_NO_WINDOW, timeout=15).stdout
         return [int(x) for x in out.split() if x.strip().isdigit()]
     except Exception:
@@ -48,9 +49,10 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Auto Dark War")
-        self.geometry("560x520")
-        self.minsize(520, 440)
+        self.geometry("600x650")
+        self.minsize(560, 580)
         self.proc = None
+        self.mode = ""
         self.start_time = None
         self.log_path = None
         self.ext_pids = []
@@ -73,14 +75,33 @@ class App(tk.Tk):
         box = ttk.LabelFrame(self, text="Chọn tính năng"); box.pack(fill="x", **pad)
         self.v_zombie = tk.BooleanVar(value=False)
         self.v_care = tk.BooleanVar(value=True)
-        ttk.Checkbutton(box, text="Auto đánh Zombie Xác Ướp Khổng Lồ",
-                        variable=self.v_zombie).pack(anchor="w", padx=10, pady=4)
+        self.v_one_hit = tk.BooleanVar(value=False)
+        self._zombie_check = ttk.Checkbutton(box, text="Auto đánh Zombie Xác Ướp Khổng Lồ",
+                        variable=self.v_zombie)
+        self._zombie_check.pack(anchor="w", padx=10, pady=4)
         ttk.Label(box, foreground="#555", wraplength=490,
                   text="Chọn tab Tập Kết và cấp quái trong game. Bot tự chọn Xác Ướp, bổ sung thể lực và chờ đội về.").pack(anchor="w", padx=10, pady=(0, 4))
-        ttk.Checkbutton(box, text="Auto chăm acc  (huấn luyện lính tiếp khi xong + chữa trị lính bị thương)",
-                        variable=self.v_care).pack(anchor="w", padx=10, pady=4)
+        self._care_check = ttk.Checkbutton(box, text="Auto chăm acc  (huấn luyện lính tiếp khi xong + chữa trị lính bị thương)",
+                        variable=self.v_care)
+        self._care_check.pack(anchor="w", padx=10, pady=4)
         ttk.Label(box, foreground="#555",
                   text="Bot chỉ mở bảng trái khi thấy CHẤM ĐỎ báo hoàn thành trên tab mép trái, không mở định kỳ.").pack(anchor="w", padx=10, pady=(0, 6))
+
+        ttk.Separator(box).pack(fill="x", padx=10, pady=(2, 5))
+        ttk.Checkbutton(box, text="Auto đánh mục tiêu 1 lần rồi Trở về",
+                        variable=self.v_one_hit, command=self._toggle_one_hit).pack(anchor="w", padx=10, pady=3)
+        ttk.Label(box, foreground="#555", wraplength=540,
+                  text="Tự bấm mục tiêu → Công → Hành Quân → Trở về một lần. Dùng đội hình đang chọn trong game; chờ 0,30 giây sau khi xuất quân.").pack(anchor="w", padx=10, pady=(0, 4))
+        coords = ttk.Frame(box); coords.pack(anchor="w", padx=10, pady=(0, 6))
+        ttk.Label(coords, text="Tọa độ mục tiêu X:").pack(side="left")
+        self.target_x = tk.StringVar(value="545")
+        self.target_y = tk.StringVar(value="555")
+        self.target_x_entry = ttk.Entry(coords, textvariable=self.target_x, width=6, state="disabled")
+        self.target_x_entry.pack(side="left", padx=(4, 10))
+        ttk.Label(coords, text="Y:").pack(side="left")
+        self.target_y_entry = ttk.Entry(coords, textvariable=self.target_y, width=6, state="disabled")
+        self.target_y_entry.pack(side="left", padx=4)
+        ttk.Label(coords, text="(game 1920×1080)", foreground="#555").pack(side="left", padx=6)
 
         btns = ttk.Frame(self); btns.pack(fill="x", **pad)
         style = ttk.Style(self)
@@ -101,28 +122,54 @@ class App(tk.Tk):
 
         ttk.Label(self, foreground="#555", wraplength=520, justify="left",
                   text="Khi chạy, cửa sổ này tự thu nhỏ để không đè lên game. Muốn dừng: mở lại từ thanh taskbar rồi bấm DỪNG, "
-                       "hoặc bấm F10 ngay trong game. Bot tự tạm dừng khi game không ở trước.").pack(fill="x", padx=12, pady=(0, 8))
+                       "hoặc bấm F10 ngay trong game. Chế độ đánh một lần sẽ dừng nếu DarkWar mất tiêu điểm.").pack(fill="x", padx=12, pady=(0, 8))
 
     # ---------- dieu khien ----------
+    def _toggle_one_hit(self):
+        state = "disabled" if self.v_one_hit.get() else "normal"
+        self._zombie_check.configure(state=state)
+        self._care_check.configure(state=state)
+        coord_state = "normal" if self.v_one_hit.get() else "disabled"
+        self.target_x_entry.configure(state=coord_state)
+        self.target_y_entry.configure(state=coord_state)
+
     def start(self):
         if self.proc and self.proc.poll() is None:
             return
-        zombie, care = self.v_zombie.get(), self.v_care.get()
-        if not zombie and not care:
+        one_hit = self.v_one_hit.get()
+        if one_hit:
+            try:
+                x, y = int(self.target_x.get()), int(self.target_y.get())
+                if not (0 <= x < 1920 and 0 <= y < 1080):
+                    raise ValueError
+            except ValueError:
+                messagebox.showwarning("Tọa độ chưa đúng", "Nhập X và Y trong phạm vi màn hình 1920×1080."); return
+            zombie, care = False, False
+        else:
+            zombie, care = self.v_zombie.get(), self.v_care.get()
+        if not one_hit and not zombie and not care:
             messagebox.showwarning("Chưa chọn", "Tích ít nhất một tính năng đã anh."); return
         pids = external_bots()
         if pids:
-            if not messagebox.askyesno("Bot đang chạy", f"Có bot.py đang chạy sẵn (PID {pids}). Tắt nó rồi chạy theo lựa chọn mới?"):
+            if not messagebox.askyesno("Bot đang chạy", f"Có bot Dark War đang chạy (PID {pids}). Tắt nó rồi chạy theo lựa chọn mới?"):
                 return
             self._kill(pids)
-        args = build_args(zombie, care)
         try:
-            self.proc = subprocess.Popen([PY, BOT] + args, cwd=HERE, creationflags=CREATE_NO_WINDOW)
+            if one_hit:
+                args = ["--x", str(x), "--y", str(y)]
+                self.proc = subprocess.Popen([PY, ATTACK_ONCE] + args, cwd=HERE, creationflags=CREATE_NO_WINDOW)
+                mode = "đánh một lần"
+                self._append(f"[GUI] chạy: attack_once.py {' '.join(args)}\n")
+            else:
+                args = build_args(zombie, care)
+                self.proc = subprocess.Popen([PY, BOT] + args, cwd=HERE, creationflags=CREATE_NO_WINDOW)
+                mode = " + ".join(n for n, on in (("zombie", zombie), ("chăm acc", care)) if on)
+                self._append(f"[GUI] chạy: python bot.py {' '.join(args)}\n")
         except Exception as e:
             messagebox.showerror("Không chạy được", str(e)); return
         self.start_time = time.time(); self.log_path = None
-        self._set_running(True, " + ".join(n for n, on in (("zombie", zombie), ("chăm acc", care)) if on))
-        self._append(f"[GUI] chạy: python bot.py {' '.join(args)}\n")
+        self.mode = mode
+        self._set_running(True, mode)
         self.after(1500, self.iconify)          # nhuong man hinh cho game
 
     def stop(self):
@@ -156,7 +203,8 @@ class App(tk.Tk):
         try:
             running_here = self.proc is not None and self.proc.poll() is None
             if self.proc is not None and not running_here:
-                self._append("[GUI] bot đã kết thúc\n"); self.proc = None; self._set_running(False)
+                code = self.proc.returncode
+                self._append(f"[GUI] {self.mode or 'bot'} đã kết thúc (mã {code})\n"); self.proc = None; self.mode = ""; self._set_running(False)
             if self.proc is None:
                 pids = external_bots() if int(time.time()) % 10 == 0 else self.ext_pids
                 self.ext_pids = pids

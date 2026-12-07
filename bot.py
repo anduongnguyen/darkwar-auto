@@ -74,6 +74,8 @@ TARGETS = {
     "slot_gift":     ((50, 830, 140, 910), 0.80),
     "slot_target":   ((50, 830, 140, 910), 0.80),
     "collect_warrior": ((50, 830, 140, 910), 0.80), # chan dung linh chua xong -> bam nhan
+    "collect_warrior_red": ((50, 830, 140, 910), 0.80), # bien the chan dung mu do
+    "collect_blue_helmet": ((50, 830, 140, 910), 0.80), # chan dung mu xanh xam
     "collect_cav":     ((50, 830, 140, 910), 0.80),
     "collect_archer":  ((50, 830, 140, 910), 0.80),
     "chuatri_title": ((120, 240, 400, 300), 0.80),
@@ -803,7 +805,9 @@ class Bot:
         self.back_to_world()
         return bool(r2)
 
-    COLLECT_ICONS = ("collect_warrior", "collect_cav", "collect_archer")
+    COLLECT_ICONS = (
+        "collect_warrior", "collect_warrior_red", "collect_blue_helmet", "collect_cav", "collect_archer",
+    )
     SLOT_KNOWN = ("heal_plus", "heal_busy", "heal_syringe", "slot_gift", "slot_target")
 
     def collect_healed(self, img) -> bool:
@@ -992,8 +996,8 @@ class Bot:
                     except Exception as e:
                         self.log(f"loi khi nhan ruong: {e}"); self.back_to_world()
             if self.no_rally:
-                # che do CHI CHAM SOC: khong danh zombie; moi 30s nhin cham do + nut chua tri
-                self.sleep(30, "(che do cham soc, khong danh zombie)")
+                # che do CHI CHAM SOC: kiem tra nut chua tri moi 5 giay
+                self.sleep(5, "(che do cham soc, khong danh zombie)")
                 continue
             # Tim ngay khi bat dau. Chi doi theo avatar SAU khi da xuat quan thanh cong.
             # Neu doi dang di tu truoc, nut Hanh Quan xam se xac nhan va cho troops_wait.
